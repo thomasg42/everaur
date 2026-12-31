@@ -195,7 +195,7 @@ function applyFacets(hero, state) {
 }
 
 // One gentle follow for every scroll scene on a computer. A mouse wheel or the Page Down key moves the page in steps;
-// the pictures and films glide to the new place instead of snapping. draw(lag) gets how far the scenes still trail, in px.
+// the pictures glide to the new place instead of snapping. draw(lag) gets how far the scenes still trail, in px.
 // Phones already scroll smoothly under a finger, so there the lag is always 0.
 export function nextLag(lag, ms, view) {
   if (Math.abs(lag) > view * 3) return 0; // a jump link or the End key: go straight there
@@ -224,15 +224,69 @@ function glide(view, draw) {
   return glider.ask;
 }
 
+// The valley on a computer is painted as one picture per frame. As separate zooming layers, Chrome drew each one in square
+// tiles and some arrived late: blocks of trees and grass went missing while the page moved (Thomas, 2026-12-31).
+export const layerScale = (p, d) => 1 + p * (0.03 + d * 0.52); // the same sum as .hero-layer in site.css
+export function coverBox(w, h, picW, picH, s) {
+  const k = Math.max(w / picW, h / picH);
+  const pw = picW * k, ph = picH * k;
+  const x = (w - pw) / 2, y = (h - ph) * 0.6; // object-position: center 60%
+  return [w / 2 + (x - w / 2) * s, h + (y - h) * s, pw * s, ph * s]; // zoom from the middle of the bottom edge
+}
+
+function bootValley(view, media) {
+  let pieces = null, loading = false, canvas = null, pen = null, w = 0, h = 0, p = 0;
+  const paint = () => {
+    if (!pieces || view.innerWidth < 900) return;
+    pieces.forEach(({ pic, d }) => pen.drawImage(pic, ...coverBox(w, h, pic.width, pic.height, layerScale(p, d))));
+  };
+  const size = () => {
+    if (!pieces || view.innerWidth < 900 || !media.clientWidth) return;
+    w = Math.min(1920, Math.round(media.clientWidth * (view.devicePixelRatio || 1))); // the pictures are 1920 wide
+    h = Math.round(w * media.clientHeight / media.clientWidth);
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+      pen.imageSmoothingQuality = 'high';
+    }
+    paint();
+  };
+  const load = async () => {
+    if (loading || view.innerWidth < 900 || typeof view.createImageBitmap !== 'function') return;
+    loading = true;
+    try {
+      const layers = [...media.querySelectorAll('.hero-layer:not(.valley-right)')];
+      pieces = await Promise.all(layers.map(async (img) => {
+        await img.decode();
+        return { pic: await view.createImageBitmap(img), d: Number(img.style.getPropertyValue('--d')) || 0 };
+      }));
+      canvas = media.ownerDocument.createElement('canvas');
+      canvas.className = 'hero-canvas';
+      canvas.setAttribute('aria-hidden', 'true');
+      pen = canvas.getContext('2d', { alpha: false });
+      if (!pen) throw new Error('no canvas');
+      media.append(canvas);
+      size();
+      media.classList.add('is-painted');
+    } catch {
+      pieces = null; // the plain pictures underneath keep working
+    }
+  };
+  view.addEventListener('resize', () => { load(); size(); });
+  load();
+  return (next) => { p = next; paint(); };
+}
+
 export function bootGem(doc) {
   const hero = doc.querySelector('[data-hero-slot="v1-gem"]');
   if (!hero) return;
   const motion = doc.documentElement.classList.contains('js-motion');
   const services = [...hero.querySelectorAll('[data-svc]')];
   const media = hero.querySelector('[data-hero-media]') || hero;
-  let lastP;
+  let lastP, valley = () => {};
   const depth = (p) => {
     media.style.setProperty('--p', p.toFixed(4));
+    valley(p);
     // Picture alone, then one service at a time in the centre, then everything clears for the headline and gem.
     const start = 0.05, step = 0.16, end = start + step * services.length;
     services.forEach((li, i) => li.classList.toggle('is-on', p >= start + i * step && p < start + (i + 1) * step));
@@ -251,6 +305,7 @@ export function bootGem(doc) {
   const gemTrack = hero.querySelector('.gem-track');
   const native = CSS.supports('animation-timeline:scroll(root)') && CSS.supports('animation-range:0px 262svh');
   const view = doc.defaultView || window;
+  valley = bootValley(view, media);
   let lastService, lastLit, mobile = false;
   const update = (lag = 0) => {
     const phone = view.innerWidth < 900;
@@ -308,36 +363,12 @@ export function bootGem(doc) {
   update();
 }
 
-// Section clips. Computers: the video frame follows the scroll. Phones: the clip simply plays once while it is on
-// screen, because jumping a phone's video player from frame to frame stutters. Reduced motion keeps the still poster.
-export function clipProgress(top, height, view) {
-  const p = (view - top) / (view + height);
-  return Math.min(1, Math.max(0, p));
-}
-
+// Section clips. Each plays once at its own speed while it is on screen, on every device. Moving a film frame by frame
+// with the scroll looked like glitching (Thomas, 2026-12-31). Reduced motion keeps the still poster.
 function bootClips(doc) {
   const view = doc.defaultView || window;
-  const clips = [...doc.querySelectorAll('video[data-scrub]')];
+  const clips = [...doc.querySelectorAll('video[data-clip]')];
   if (!clips.length || !doc.documentElement.classList.contains('js-motion')) return;
-  const isPhone = () => view.innerWidth < 900;
-  const seek = (lag = 0) => {
-    if (isPhone()) return;
-    clips.forEach((v) => {
-      const host = v.closest('.has-clip') || v;
-      const r = host.getBoundingClientRect();
-      const top = r.top + lag;
-      if (r.bottom < 0 || r.top > view.innerHeight || !(v.duration > 0)) return;
-      // One frame at a time: the next is asked for only when the last has arrived.
-      if (v.seeking) return;
-      // Pinned: the clip runs while the section is held, then rests on its last frame.
-      const p = r.height > view.innerHeight * 1.2 ? Math.min(1, Math.max(0, -top / ((r.height - view.innerHeight) * 0.7)))
-        : clipProgress(top, r.height, view.innerHeight);
-      const t = p * (v.duration - 0.05);
-      if (Math.abs(v.currentTime - t) > 0.03) v.currentTime = t;
-    });
-  };
-  const request = glide(view, seek);
-  clips.forEach((v) => ['loadedmetadata', 'seeked'].forEach((name) => v.addEventListener(name, request)));
   if (typeof view.IntersectionObserver !== 'function') return;
   // Fetch each clip about two screens early, so it is ready before the visitor reaches it.
   const near = new view.IntersectionObserver((entries) => entries.forEach((entry) => {
@@ -348,7 +379,7 @@ function bootClips(doc) {
   const seen = new view.IntersectionObserver((entries) => entries.forEach(({ target, isIntersecting }) => {
     if (!isIntersecting) { if (!target.paused) target.pause(); return; }
     // Battery saver can refuse to play; the still picture stays, which is fine.
-    if (isPhone() && !target.ended) { const go = target.play(); if (go) go.catch(() => {}); }
+    if (!target.ended) { const go = target.play(); if (go) go.catch(() => {}); }
   }), { threshold: 0.35 });
   clips.forEach((v) => { near.observe(v); seen.observe(v); });
 }

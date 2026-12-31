@@ -49,7 +49,7 @@ p { margin: 0 0 0.8em; }
 /* Jump links stop below the sticky header instead of under it. */
 main, .stat-card { scroll-margin-top: calc(var(--header) + 12px); }
 
-.site-header { position: sticky; top: 0; z-index: 30; background: rgba(10,10,11,0.92); border-bottom: 1px solid var(--graphite-700); }
+.site-header { position: sticky; top: 0; z-index: 30; background: var(--black-950); border-bottom: 1px solid var(--graphite-700); }
 .header-row { min-height: var(--header); display: flex; align-items: center; gap: 14px; }
 .brand { text-decoration: none; }
 .brand-logo { display: flex; align-items: center; gap: 10px; font: 800 1.16rem/1 "Playfair Display", serif; color: var(--ivory); white-space: nowrap; }
@@ -90,17 +90,17 @@ main, .stat-card { scroll-margin-top: calc(var(--header) + 12px); }
 .facet-chips { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; width: 100%; }
 .facet-chip { color: var(--ivory); text-decoration: none; display: flex; align-items: center; min-height: 48px; border: 1px solid var(--graphite-700); padding: 0 12px; }
 .hero-motto { font-family: "Playfair Display", serif; color: var(--gold-300); font-size: 1.4rem; margin: 0; }
-.js-motion .gem-facet { fill: transparent; }
-.js-motion .facet-chip { opacity: 0.4; }
+/* The six boxes stay solid and only warm up in turn: see-through boxes that popped on read as a glitch (2026-12-31). */
+.js-motion .gem-facet { fill: url(#goldFill); fill-opacity: 0; transition: fill-opacity 500ms ease; }
+.js-motion .hero .facet-chip { background: #111113; color: var(--silver-200); transition: background-color 500ms ease, border-color 500ms ease, color 500ms ease; }
 .js-motion .hero-motto { opacity: 0; }
 .js-motion .gem-swoosh { stroke-dasharray: 220; stroke-dashoffset: 220; }
 .js-motion .gem-line { stroke-dasharray: 520; stroke-dashoffset: 520; animation: gem-draw 1.2s ease forwards; }
-.js-motion .gem-facet.is-on { fill: url(#goldFill); }
-.js-motion .facet-chip.is-on { opacity: 1; }
+.js-motion .gem-facet.is-on { fill-opacity: 1; }
+.js-motion .hero .facet-chip.is-on { background: #2c2312; border-color: var(--gold-500); color: var(--gold-300); }
 .js-motion .hero-motto.is-on { opacity: 1; transition: opacity 360ms ease; }
 .js-motion .gem-swoosh.is-on { stroke-dashoffset: 0; transition: stroke-dashoffset 360ms ease; }
 .hero.is-complete .gem-facet { fill: url(#goldFill); }
-.hero.is-complete .facet-chip { opacity: 1; }
 .hero.is-complete .hero-motto { opacity: 1; }
 .hero.is-complete .gem-swoosh { stroke-dashoffset: 0; }
 @keyframes gem-draw { to { stroke-dashoffset: 0; } }
@@ -108,6 +108,8 @@ main, .stat-card { scroll-margin-top: calc(var(--header) + 12px); }
 .flake { position: relative; }
 .flake::before { content: ""; position: absolute; inset: 0; background: url("brand/gold-flakes-quiet.jpg") center/cover; opacity: 0.12; pointer-events: none; }
 .flake > * { position: relative; }
+/* The hero and the last film cover their own background; a flake picture stretched over them only drew a hard line. */
+.hero.flake::before, .clip-band .flake::before { content: none; }
 .section { padding: 64px 0; }
 .section-ivory { background: var(--ivory); color: var(--ink); }
 .section-ivory h1, .section-ivory h2, .section-ivory h3 { color: var(--ink); }
@@ -258,6 +260,8 @@ p > a[href^="tel:"]:not(.btn) { white-space: nowrap; }
   .brand { flex: 0 1 auto; min-width: 46px; }
   .brand-logo { flex-wrap: wrap; height: 54px; overflow: hidden; }
 }
+/* Computers have the room to show the carving. */
+@media (min-width: 900px) { .brand-logo img { height: 62px; } }
 /* Logo, name, Call Now and Menu share one row on phones. The Call button covered the end of the name at 320px and
    touched it on iPhones (seen live 2026-12-31), so the logo and the gaps shrink in three steps. */
 @media (max-width: 420px) {
@@ -387,7 +391,7 @@ form[data-lead] a, form[data-lead] .text-link { color: var(--gold-800); }
 .brain-figure { margin: 0; display: grid; gap: 14px; justify-items: center; --grow: 1; }
 .brain-frame { width: 100%; max-width: 520px; aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: var(--black-900); box-shadow: 0 0 0 1px var(--gold-600), 0 0 60px rgba(212,165,55,0.18); }
 .brain-frame img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.js-motion .brain-frame img { transform: scale(calc(0.84 + 0.16 * var(--grow))); opacity: calc(0.45 + 0.55 * var(--grow)); }
+.js-motion .brain-frame img { transform: translateY(calc((1 - var(--grow)) * 24px)); will-change: transform, opacity; opacity: calc(0.45 + 0.55 * var(--grow)); }
 .brain-feeds { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .brain-feeds li { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; padding: 6px 12px; border: 1px solid var(--gold-600); color: var(--gold-300); }
 .js-motion .brain-feeds li { opacity: 0.6; transition: opacity 300ms ease, background 300ms ease, color 300ms ease; }
@@ -432,8 +436,9 @@ form[data-lead] a, form[data-lead] .text-link { color: var(--gold-800); }
   .js-motion .story-scene { height: 220vh; }
   .js-motion .story-scene[data-story-scene="3"] { height: 280vh; }
   .js-motion .story-media { position: sticky; top: 0; height: 100vh; }
-  .js-motion .story-frame { position: absolute; left: 50%; top: 50%; width: max(100vw, 177.78vh); height: max(56.25vw, 100vh); aspect-ratio: auto;
-    transform: translate(-50%, calc(-50% + (0.5 - var(--p, 0.5)) * 6vh)) scale(calc(1.14 - var(--p, 0.5) * 0.14)); will-change: transform; }
+  .js-motion .story-frame { position: absolute; left: 50%; top: 50%; width: max(108vw, 192vh); height: max(60.75vw, 108vh); aspect-ratio: auto;
+    /* Slides, never zooms: a zooming photo is redrawn in tiles, and the edge of it showed a black bar (2026-12-31). */
+    transform: translate(-50%, calc(-50% + (0.5 - var(--p, 0.5)) * 7vh)); will-change: transform; }
   .js-motion .story-media::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg, rgba(10, 10, 11, 0.55) 0%, rgba(10, 10, 11, 0.12) 45%, rgba(10, 10, 11, 0) 70%); }
   .js-motion .story-copy { position: absolute; left: max(32px, calc((100vw - 1120px) / 2)); bottom: 9vh; z-index: 2; padding: 0; text-shadow: 0 2px 18px rgba(0, 0, 0, 0.7);
     opacity: var(--copy, 1); transform: translateY(calc((1 - var(--copy, 1)) * 40px)); }
@@ -443,10 +448,16 @@ form[data-lead] a, form[data-lead] .text-link { color: var(--gold-800); }
   .story-ring { opacity: 0.8; }
 }
 
-/* Layered Montana valley hero (2026-12-17): five NB3 depth planes zoom in by depth while the services pop up. */
+/* Layered Montana valley hero (2026-12-17, three pieces since 2026-12-31): sky, land and pines zoom from the ground up
+   while the services pop up. The pines always grow faster than the land, so the grass keeps the land's soft bottom covered. */
 .hero-media { overflow: hidden; }
-.hero-layer { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 60%; transform-origin: 50% 62%; will-change: transform;
-  transform: scale(calc(1 + var(--p, 0) * (0.12 + var(--d) * 0.45))) translateY(calc(var(--p, 0) * var(--d) * 6%)); }
+.hero-layer { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 60%; transform-origin: center bottom; will-change: transform;
+  transform: scale(calc(1 + var(--p, 0) * (0.03 + var(--d) * 0.52))); }
+.hero-canvas { display: none; position: absolute; inset: 0; width: 100%; height: 100%; }
+@media (min-width: 900px) {
+  .is-painted .hero-canvas { display: block; }
+  .is-painted .hero-layer { display: none; }
+}
 .hero-media::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(12,9,4,0.42) 0%, rgba(12,9,4,0.18) 45%, rgba(12,9,4,0.5) 100%); }
 .hero .hero-copy, .hero .hero-motto, .hero-services li { text-shadow: 0 2px 12px rgba(0,0,0,0.65); }
 .hero-services { position: relative; list-style: none; margin: 0 auto; padding: 0 16px 28px; display: grid; gap: 8px; max-width: 1120px; }
@@ -455,11 +466,12 @@ form[data-lead] a, form[data-lead] .text-link { color: var(--gold-800); }
   .js-motion .hero { min-height: 1300vh; }
   .hero-services { position: absolute; left: 0; right: 0; bottom: 4vh; grid-template-columns: repeat(5, 1fr); }
   .js-motion .hero-services { inset: 0; bottom: auto; height: 100vh; display: grid; place-items: center; grid-template-columns: 1fr; padding: 0 8vw; }
-  .js-motion .hero-services li { grid-area: 1 / 1; max-width: 18ch; text-align: center; border: 0; padding: 0; font-size: clamp(2.2rem, 4.4vw, 4rem); line-height: 1.15; opacity: 0; transform: translateY(28px) scale(0.97); transition: opacity 380ms ease, transform 380ms ease; }
+  .js-motion .hero-services li { grid-area: 1 / 1; max-width: 18ch; text-align: center; border: 0; padding: 0; font-size: clamp(2.2rem, 4.4vw, 4rem); line-height: 1.15; opacity: 0; transform: translateY(28px) scale(0.97); transition: opacity 150ms ease, transform 0s 150ms; }
   .js-motion .hero-services li::before { content: ""; display: block; width: 64px; height: 3px; margin: 0 auto 18px; background: var(--gold-300); }
-  .js-motion .hero-services li.is-on { opacity: 1; transform: none; }
-  .js-motion .hero-grid { opacity: 0; transform: translateY(24px); pointer-events: none; transition: opacity 520ms ease, transform 520ms ease; }
-  .js-motion .hero.is-final .hero-grid, .js-motion .hero.is-complete .hero-grid { opacity: 1; transform: none; pointer-events: auto; }
+  /* The old line is gone before the next one comes in, so two never print over each other. */
+  .js-motion .hero-services li.is-on { opacity: 1; transform: none; transition: opacity 340ms ease 160ms, transform 340ms ease 160ms; }
+  .js-motion .hero-grid { opacity: 0; transform: translateY(24px); pointer-events: none; transition: opacity 150ms ease, transform 0s 150ms; }
+  .js-motion .hero.is-final .hero-grid, .js-motion .hero.is-complete .hero-grid { opacity: 1; transform: none; pointer-events: auto; transition: opacity 420ms ease 160ms, transform 420ms ease 160ms; }
   .js-motion .hero.is-final .hero-media::after { background: linear-gradient(90deg, rgba(12,9,4,0.5) 0%, rgba(12,9,4,0.28) 55%, rgba(12,9,4,0.2) 100%); }
   /* Motion off (or a data saver): the services sit in a row under the headline and the offer, not on top of them. */
   html:not(.js-motion) .hero-stage { display: flex; flex-direction: column; }
@@ -477,7 +489,8 @@ form[data-lead] a, form[data-lead] .text-link { color: var(--gold-800); }
   .hero-grid { opacity: 1 !important; transform: none !important; pointer-events: auto !important; }
 }
 
-/* Section clips (2026-12-17): AI-made Higgsfield clips behind four home sections, scrubbed by scroll. */
+/* Section clips (2026-12-17): AI-made Higgsfield clips behind four home sections. Each plays once, at its own speed,
+   when it comes on screen: following the scroll showed it one frame at a time (Thomas, 2026-12-31). */
 .has-clip { position: relative; overflow: hidden; background: var(--black-950); color: var(--ivory); isolation: isolate; }
 .clip-bg { position: absolute; inset: 0; z-index: -1; }
 .clip-bg::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(12,9,4,0.55) 0%, rgba(12,9,4,0.35) 50%, rgba(12,9,4,0.6) 100%); }
@@ -497,8 +510,7 @@ form[data-lead] a, form[data-lead] .text-link { color: var(--gold-800); }
 .has-clip .flow li::before { border-color: var(--gold-300); color: var(--black-950); background: var(--gold-300); font-size: 1.1rem; }
 .has-clip .flow strong { display: block; font-family: "Playfair Display", serif; font-size: 1.25rem; color: var(--gold-300); margin-bottom: 4px; }
 @media (min-width: 900px) {
-  .js-motion .has-clip { min-height: 220vh; overflow: visible; }
-  .js-motion .clip-band { min-height: 400vh; }
+  .js-motion .has-clip { min-height: 170vh; overflow: visible; }
   .js-motion .clip-stage { position: sticky; top: 0; min-height: 100vh; }
 }
 .clip-band .clip-bg::after { background: linear-gradient(180deg, rgba(12,9,4,0.15) 0%, rgba(12,9,4,0.1) 40%, rgba(12,9,4,0.5) 100%); }
@@ -521,12 +533,11 @@ form[data-lead] a, form[data-lead] .text-link { color: var(--gold-800); }
   /* The extra lvh part fills the strip that opens under the scene when a phone hides its address bar. */
   .page-home .hero-media::after { background: linear-gradient(#120d08cf, #24170577 30%, transparent 55%, #07060380 85%, #0a0a0b); }
   .js-motion .page-home .valley-pin .hero-services { display: grid; align-self: start; margin: 0 auto; width: 100%; padding: 6svh 6vw 0; }
-  .js-motion .page-home .valley-pin li { grid-area: 1 / 1; max-width: 22ch; justify-self: center; padding: 0; text-align: center; text-wrap: balance; font-size: clamp(1.3rem, 6.5vw, 2.2rem); border: 0; opacity: 0; transform: translateY(8px); transition: opacity 140ms, transform 160ms; }
+  .js-motion .page-home .valley-pin li { grid-area: 1 / 1; max-width: 22ch; justify-self: center; padding: 0; text-align: center; text-wrap: balance; font-size: clamp(1.3rem, 6.5vw, 2.2rem); border: 0; opacity: 0; transform: translateY(8px); transition: opacity 120ms, transform 0s 120ms; }
   .js-motion .page-home .valley-pin li::before { content: ""; display: block; width: 52px; height: 3px; background: var(--gold-300); margin: 0 auto 16px; }
-  .js-motion .page-home .valley-pin li.is-on { opacity: 1; transform: none; }
+  .js-motion .page-home .valley-pin li.is-on { opacity: 1; transform: none; transition: opacity 160ms ease 130ms, transform 180ms ease 130ms; }
   .page-home .tap-bar { padding-bottom: env(safe-area-inset-bottom); }
   .page-home .hero-grid { background: linear-gradient(#0a0a0b,transparent); }
-  .page-home .hero-grid .facet-chip { background: #111113; }
   .page-home .hero-grid .facet-chip:focus-visible { outline-offset: -3px; }
   .page-home .hero-layer { transform-origin: center bottom; --zoom: calc(1.03 + var(--d) * .52); }
   @keyframes valley-travel { from { transform: scale(1); } to { transform: scale(var(--zoom)); } }
@@ -539,15 +550,17 @@ form[data-lead] a, form[data-lead] .text-link { color: var(--gold-800); }
   .js-motion .gem-track .hero-gem { position: sticky; top: var(--pin-top); min-height: var(--window); align-content: center; gap: 14px; }
   .js-motion .gem-track .gem-svg { width: min(64vw, 37svh, 280px); }
   .js-motion .gem-track .facet-chips { grid-template-columns: repeat(2,minmax(0,1fr)); max-width: 460px; }
-  .js-motion .gem-track .facet-chip { opacity: 1; justify-content: center; text-align: center; text-wrap: balance; font-size: clamp(.8rem,3.5vw,1rem); padding: 4px; height: 100%; color: var(--silver-200); border-radius: 8px; transition: border-color .15s, color .15s; }
-  .js-motion .page-home .gem-track .facet-chip.is-on { background: #2c2312; border-color: var(--gold-500); color: var(--gold-300); }
+  .js-motion .gem-track .facet-chip { justify-content: center; text-align: center; text-wrap: balance; font-size: clamp(.8rem,3.5vw,1rem); padding: 4px; height: 100%; border-radius: 8px; }
   .js-motion .gem-track .hero-motto { font-size: clamp(1rem,5vw,1.4rem); }
   .js-motion .page-home .story-scene:not(.read-through)::after { content: ""; display: block; height: 105svh; }
   .js-motion .page-home .story-scene[data-story-scene="0"]:not(.read-through)::after { height: 140svh; }
   .js-motion .page-home .story-media { position: sticky; top: var(--pin-top); min-height: var(--window); background: var(--black-900); display: flex; flex-direction: column; }
   .js-motion .page-home .story-frame { flex: 1 0 calc(var(--window) * .32); min-height: calc(var(--window) * .32); max-height: calc(var(--window) * .58); aspect-ratio: auto; overflow: hidden; }
+  /* The photo is cropped at the sides on a phone, so the ringing circle follows the photo, not the frame. */
+  .js-motion .page-home .story-frame { container-type: size; }
+  .js-motion .page-home .story-call { left: calc(50% + 19.2cqh); top: calc(43% - 8% * var(--p,0)); }
   .js-motion .page-home .story-copy { flex: none; }
-  .js-motion .page-home .story-frame img { transform: scale(calc(1.13 - .12 * var(--p,0))); }
+  .js-motion .page-home .story-frame img { height: 108%; transform: translateY(calc(-7.4% * var(--p,0))); will-change: transform; }
   .js-motion .page-home .story-copy { padding: 22px 6vw; }
   .js-motion .page-home .story-copy p { margin: .4em 0; }
   .js-motion .page-home .has-clip { overflow: visible; }
@@ -557,7 +570,7 @@ form[data-lead] a, form[data-lead] .text-link { color: var(--gold-800); }
   .page-home :is(.hero-grid,.story,.has-clip) a { scroll-margin-block: 86px; }
 }
 @media (max-width: 899px) and (orientation: portrait) {
-  .js-motion .page-home .hero-layer:nth-child(5), .js-motion .page-home .valley-right { width: 59%; object-position: 16% bottom; transform-origin: right bottom; mask-image: linear-gradient(to right,black 58%,transparent); }
+  .js-motion .page-home .valley-left, .js-motion .page-home .valley-right { width: 59%; object-position: 16% bottom; transform-origin: right bottom; mask-image: linear-gradient(to right,black 58%,transparent); }
   .js-motion .page-home .valley-right { display: block; left: auto; object-position: 87% bottom; transform-origin: left bottom; mask-image: linear-gradient(to left,black 58%,transparent); }
 }
 @media (max-width: 899px) and (orientation: landscape) {

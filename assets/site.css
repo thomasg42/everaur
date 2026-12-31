@@ -177,6 +177,7 @@ form[data-lead] .btn-ghost { color: var(--ink); border-color: var(--gold-800); }
 .flow { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; counter-reset: step; }
 .flow li { counter-increment: step; display: grid; grid-template-columns: 36px 1fr; gap: 10px; align-items: start; }
 .flow li::before { content: counter(step); width: 36px; height: 36px; border: 1px solid var(--gold-800); color: var(--gold-800); display: grid; place-items: center; font-weight: 600; }
+.flow-on-dark li::before { color: var(--gold-300); border-color: var(--gold-300); }
 .chip-list, .link-list { list-style: none; margin: 0; padding: 0; }
 .chip-list { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip-list li { border: 1px solid var(--gold-800); color: var(--ink); padding: 8px 12px; }

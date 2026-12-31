@@ -194,13 +194,45 @@ function applyFacets(hero, state) {
   if (motto) motto.classList.toggle('is-on', state.motto);
 }
 
+// One gentle follow for every scroll scene on a computer. A mouse wheel or the Page Down key moves the page in steps;
+// the pictures and films glide to the new place instead of snapping. draw(lag) gets how far the scenes still trail, in px.
+// Phones already scroll smoothly under a finger, so there the lag is always 0.
+export function nextLag(lag, ms, view) {
+  if (Math.abs(lag) > view * 3) return 0; // a jump link or the End key: go straight there
+  const left = lag * Math.exp(-Math.min(ms, 50) / 110);
+  return Math.abs(left) < 0.5 ? 0 : left;
+}
+
+let glider = null;
+function glide(view, draw) {
+  if (!glider || glider.view !== view) {
+    const g = glider = { view, draws: [], lag: 0, y: view.scrollY || 0, then: 0, frame: 0 };
+    const run = (now) => {
+      g.frame = 0;
+      const y = view.scrollY || 0;
+      g.lag = view.innerWidth < 900 ? 0 : nextLag(g.lag + y - g.y, g.then ? now - g.then : 16, view.innerHeight);
+      g.y = y;
+      g.then = g.lag ? now : 0;
+      g.draws.forEach((fn) => fn(g.lag));
+      if (g.lag) g.ask();
+    };
+    g.ask = () => { if (!g.frame) g.frame = view.requestAnimationFrame(run); };
+    view.addEventListener('scroll', g.ask, { passive: true });
+    view.addEventListener('resize', g.ask);
+  }
+  glider.draws.push(draw);
+  return glider.ask;
+}
+
 export function bootGem(doc) {
   const hero = doc.querySelector('[data-hero-slot="v1-gem"]');
   if (!hero) return;
   const motion = doc.documentElement.classList.contains('js-motion');
   const services = [...hero.querySelectorAll('[data-svc]')];
+  const media = hero.querySelector('[data-hero-media]') || hero;
+  let lastP;
   const depth = (p) => {
-    hero.style.setProperty('--p', p.toFixed(4));
+    media.style.setProperty('--p', p.toFixed(4));
     // Picture alone, then one service at a time in the centre, then everything clears for the headline and gem.
     const start = 0.05, step = 0.16, end = start + step * services.length;
     services.forEach((li, i) => li.classList.toggle('is-on', p >= start + i * step && p < start + (i + 1) * step));
@@ -218,9 +250,9 @@ export function bootGem(doc) {
   const gem = hero.querySelector('.hero-gem');
   const gemTrack = hero.querySelector('.gem-track');
   const native = CSS.supports('animation-timeline:scroll(root)') && CSS.supports('animation-range:0px 262svh');
-  let frame = 0, lastService, lastLit, mobile = false;
-  const update = () => {
-    frame = 0;
+  const view = doc.defaultView || window;
+  let lastService, lastLit, mobile = false;
+  const update = (lag = 0) => {
     const phone = view.innerWidth < 900;
     if (phone !== mobile) {
       mobile = phone;
@@ -228,13 +260,14 @@ export function bootGem(doc) {
       if (phone) {
         hero.classList.remove('is-final');
       }
+      lastP = undefined;
     }
     if (phone) {
       if (view.visualViewport?.scale > 1.01) return;
       const span = Math.max(1, track.offsetHeight - pin.offsetHeight);
       const p = Math.min(1, Math.max(0, view.scrollY / span));
       // 24svh of scenery, then 44svh per message. Keep zooming through release.
-      if (!native) hero.style.setProperty('--p', Math.min(1, Math.max(0, view.scrollY / span * 244 / 262)).toFixed(5));
+      if (!native) media.style.setProperty('--p', Math.min(1, Math.max(0, view.scrollY / span * 244 / 262)).toFixed(5));
       const active = Math.min(services.length - 1, Math.floor((p * 244 - 24) / 44));
       const run = gemTrack.offsetHeight - gem.offsetHeight;
       const top = doc.querySelector('.site-header').offsetHeight;
@@ -252,15 +285,14 @@ export function bootGem(doc) {
     }
     const rect = hero.getBoundingClientRect();
     const scrollable = Math.max(1, hero.offsetHeight - (doc.defaultView || window).innerHeight);
-    const passed = Math.min(Math.max(-rect.top, 0), scrollable);
+    const passed = Math.min(Math.max(-rect.top - lag, 0), scrollable);
     const p = passed / scrollable;
+    if (p === lastP) return; // off screen: nothing to redraw
+    lastP = p;
     applyFacets(hero, facetState(Math.min(1, Math.max(0, (p - 0.85) / 0.07))));
     depth(p);
   };
-  const request = () => {
-    if (!frame) frame = requestAnimationFrame(update);
-  };
-  const view = doc.defaultView || window;
+  const request = glide(view, update);
   // Never pin a scene whose content would be trapped under the phone action bar.
   if (view.ResizeObserver) {
     const observer = new view.ResizeObserver(entries => {
@@ -272,13 +304,12 @@ export function bootGem(doc) {
     });
     doc.querySelectorAll('.story-media,.clip-stage,.hero-gem').forEach(el => observer.observe(el));
   }
-  view.addEventListener('scroll', request, { passive: true });
-  view.addEventListener('resize', request);
   view.visualViewport?.addEventListener('resize', request);
   update();
 }
 
-// Section clips: the video frame follows the scroll (no autoplay). Reduced motion keeps the still poster.
+// Section clips. Computers: the video frame follows the scroll. Phones: the clip simply plays once while it is on
+// screen, because jumping a phone's video player from frame to frame stutters. Reduced motion keeps the still poster.
 export function clipProgress(top, height, view) {
   const p = (view - top) / (view + height);
   return Math.min(1, Math.max(0, p));
@@ -288,27 +319,38 @@ function bootClips(doc) {
   const view = doc.defaultView || window;
   const clips = [...doc.querySelectorAll('video[data-scrub]')];
   if (!clips.length || !doc.documentElement.classList.contains('js-motion')) return;
-  let frame = 0;
-  const update = () => {
-    frame = 0;
+  const isPhone = () => view.innerWidth < 900;
+  const seek = (lag = 0) => {
+    if (isPhone()) return;
     clips.forEach((v) => {
       const host = v.closest('.has-clip') || v;
       const r = host.getBoundingClientRect();
+      const top = r.top + lag;
       if (r.bottom < 0 || r.top > view.innerHeight || !(v.duration > 0)) return;
-      // Pinned (desktop): the clip runs while the section is held, then rests on its last frame.
-      const phone = view.innerWidth < 900 && doc.body.classList.contains('page-home');
-      const stage = host.querySelector('.clip-stage');
-      const pinned = phone ? stage && !host.classList.contains('read-through') : r.height > view.innerHeight * 1.2;
-      const p = pinned && phone ? Math.min(1, Math.max(0, (73-r.top)/Math.max(1,r.height-stage.offsetHeight)))
-        : pinned ? Math.min(1, Math.max(0, -r.top / ((r.height - view.innerHeight) * 0.7))) : clipProgress(r.top, r.height, view.innerHeight);
+      // One frame at a time: the next is asked for only when the last has arrived.
+      if (v.seeking) return;
+      // Pinned: the clip runs while the section is held, then rests on its last frame.
+      const p = r.height > view.innerHeight * 1.2 ? Math.min(1, Math.max(0, -top / ((r.height - view.innerHeight) * 0.7)))
+        : clipProgress(top, r.height, view.innerHeight);
       const t = p * (v.duration - 0.05);
       if (Math.abs(v.currentTime - t) > 0.03) v.currentTime = t;
     });
   };
-  const request = () => { if (!frame) frame = requestAnimationFrame(update); };
-  clips.forEach((v) => v.addEventListener('loadedmetadata', request));
-  view.addEventListener('scroll', request, { passive: true });
-  view.addEventListener('resize', request);
+  const request = glide(view, seek);
+  clips.forEach((v) => ['loadedmetadata', 'seeked'].forEach((name) => v.addEventListener(name, request)));
+  if (typeof view.IntersectionObserver !== 'function') return;
+  // Fetch each clip about two screens early, so it is ready before the visitor reaches it.
+  const near = new view.IntersectionObserver((entries) => entries.forEach((entry) => {
+    if (!entry.isIntersecting) return;
+    entry.target.preload = 'auto';
+    near.unobserve(entry.target);
+  }), { rootMargin: '200% 0px' });
+  const seen = new view.IntersectionObserver((entries) => entries.forEach(({ target, isIntersecting }) => {
+    if (!isIntersecting) { if (!target.paused) target.pause(); return; }
+    // Battery saver can refuse to play; the still picture stays, which is fine.
+    if (isPhone() && !target.ended) { const go = target.play(); if (go) go.catch(() => {}); }
+  }), { threshold: 0.35 });
+  clips.forEach((v) => { near.observe(v); seen.observe(v); });
 }
 
 // Your own brain: the graph grows and brightens as it scrolls into view, and the feeds light up in turn.
@@ -468,25 +510,25 @@ function bootStory(doc) {
   const view = doc.defaultView || window;
   const motion = doc.documentElement.classList.contains('js-motion');
   if (!motion) return;
-  let frame = 0;
-  const update = () => {
-    frame = 0;
+  const update = (lag = 0) => {
     scenes.forEach((scene) => {
       const rect = scene.getBoundingClientRect();
+      const top = rect.top + lag;
+      // Scenes well off screen keep their last state.
+      if (scene.dataset.drawn && (rect.bottom < -view.innerHeight || rect.top > view.innerHeight * 2)) return;
+      scene.dataset.drawn = '1';
       const phone = view.innerWidth < 900;
       const scrollable = Math.max(1, scene.offsetHeight - (phone ? scene.firstElementChild.offsetHeight : view.innerHeight));
       const progress = phone && scene.classList.contains('read-through')
-        ? (view.innerHeight - rect.top) / (view.innerHeight + rect.height)
-        : ((phone ? 73 : 0)-rect.top) / scrollable;
+        ? (view.innerHeight - top) / (view.innerHeight + rect.height)
+        : ((phone ? 73 : 0) - top) / scrollable;
       const s = storyState(Math.min(1, Math.max(0, progress)));
       scene.style.setProperty('--p', s.p.toFixed(4));
       scene.style.setProperty('--copy', s.copy.toFixed(3));
       scene.classList.toggle('is-ringing', s.ringing && rect.bottom > 0 && rect.top < view.innerHeight);
     });
   };
-  const request = () => { if (!frame) frame = requestAnimationFrame(update); };
-  view.addEventListener('scroll', request, { passive: true });
-  view.addEventListener('resize', request);
+  glide(view, update);
   update();
 }
 

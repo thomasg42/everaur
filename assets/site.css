@@ -517,7 +517,8 @@ form[data-lead] a, form[data-lead] .text-link { color: var(--gold-800); }
   html:not(.js-motion) .page-home .hero-media { position: relative; aspect-ratio: 16 / 9; }
   .js-motion .page-home .valley-track { display: block; padding: 0; }
   .js-motion .page-home .valley-track::after { content: ""; display: block; height: 244svh; }
-  .js-motion .page-home .valley-pin { position: sticky; top: var(--pin-top); display: grid; height: var(--window); overflow: hidden; }
+  .js-motion .page-home .valley-pin { position: sticky; top: var(--pin-top); display: grid; height: var(--window); height: calc(var(--window) + 100lvh - 100svh); overflow: hidden; }
+  /* The extra lvh part fills the strip that opens under the scene when a phone hides its address bar. */
   .page-home .hero-media::after { background: linear-gradient(#120d08cf, #24170577 30%, transparent 55%, #07060380 85%, #0a0a0b); }
   .js-motion .page-home .valley-pin .hero-services { display: grid; align-self: start; margin: 0 auto; width: 100%; padding: 6svh 6vw 0; }
   .js-motion .page-home .valley-pin li { grid-area: 1 / 1; max-width: 22ch; justify-self: center; padding: 0; text-align: center; text-wrap: balance; font-size: clamp(1.3rem, 6.5vw, 2.2rem); border: 0; opacity: 0; transform: translateY(8px); transition: opacity 140ms, transform 160ms; }

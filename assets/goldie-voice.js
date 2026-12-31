@@ -38,19 +38,27 @@
     Array.prototype.forEach.call(forms, function (form) { watch.observe(form); });
   }
 
-  // Her code is large, so it waits for the first touch, scroll or key, or 8 seconds after the page has loaded.
-  // The page itself shows first; the listener above is already attached when she arrives.
+  // Her code is large and freezes the page for a moment while it starts, so it never starts during a scroll.
+  // It waits until the page has loaded and the visitor has been still for 2.5 seconds
+  // (8 seconds if nobody has touched the page yet).
   var SRC = document.currentScript && document.currentScript.getAttribute('data-widget');
-  var EVENTS = ['pointerdown', 'touchstart', 'scroll', 'keydown', 'mousemove'];
+  var EVENTS = ['touchstart', 'touchmove', 'scroll', 'wheel', 'keydown'];
+  var STILL = 2500;
+  var timer = 0;
   var loaded = false;
   function load() {
     if (loaded || !SRC) return;
     loaded = true;
-    EVENTS.forEach(function (name) { window.removeEventListener(name, load); });
+    EVENTS.forEach(function (name) { window.removeEventListener(name, wait); });
     var s = document.createElement('script');
     s.src = SRC;
     s.async = true;
     document.body.appendChild(s);
+  }
+
+  function wait() {
+    clearTimeout(timer);
+    timer = setTimeout(load, STILL);
   }
 
   function init() {
@@ -58,10 +66,12 @@
     if (!widget) return;
     attach(widget);
     stepAside(widget);
-    EVENTS.forEach(function (name) { window.addEventListener(name, load, { passive: true }); });
-    var later = function () { setTimeout(load, 8000); };
-    if (document.readyState === 'complete') later();
-    else window.addEventListener('load', later);
+    var begin = function () {
+      EVENTS.forEach(function (name) { window.addEventListener(name, wait, { passive: true }); });
+      timer = setTimeout(load, 8000);
+    };
+    if (document.readyState === 'complete') begin();
+    else window.addEventListener('load', begin);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

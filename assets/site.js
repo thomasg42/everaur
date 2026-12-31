@@ -53,6 +53,14 @@ export function bootNav(doc) {
       closeMenu();
     }
   });
+  // A click, tap or Tab anywhere outside closes an open menu. Inside it nothing moves, so a link never slips from under a finger.
+  const leave = (event) => {
+    if ([toggle, menu].some((box) => box && box.contains(event.target))) return;
+    closeSys();
+    closeMenu();
+  };
+  doc.addEventListener('pointerdown', leave);
+  doc.addEventListener('focusin', leave);
 }
 
 const NAMES = { start: 'Start', grow: 'Grow', scale: 'Scale' };

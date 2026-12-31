@@ -17,6 +17,27 @@
     });
   }
 
+  // Her button must not sit on the boxes a visitor fills in, so it steps aside while a form is under
+  // her corner (bottom right). Once a visitor has used her she stays, so a call can always be ended.
+  function stepAside(widget) {
+    var forms = document.querySelectorAll('form[data-lead], [data-calc]');
+    if (!forms.length || !window.IntersectionObserver) return;
+    var under = [];
+    var used = false;
+    function show() { widget.classList.toggle('is-aside', !used && under.length > 0); }
+    ['pointerdown', 'focusin', 'elevenlabs-convai:call'].forEach(function (name) {
+      widget.addEventListener(name, function () { used = true; show(); });
+    });
+    var watch = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        under = under.filter(function (form) { return form !== entry.target; });
+        if (entry.isIntersecting) under.push(entry.target);
+      });
+      show();
+    }, { rootMargin: '-70% 0px -64px -75%' });
+    Array.prototype.forEach.call(forms, function (form) { watch.observe(form); });
+  }
+
   // Her code is large, so it waits for the first touch, scroll or key, or 8 seconds after the page has loaded.
   // The page itself shows first; the listener above is already attached when she arrives.
   var SRC = document.currentScript && document.currentScript.getAttribute('data-widget');
@@ -36,6 +57,7 @@
     var widget = document.querySelector('elevenlabs-convai');
     if (!widget) return;
     attach(widget);
+    stepAside(widget);
     EVENTS.forEach(function (name) { window.addEventListener(name, load, { passive: true }); });
     var later = function () { setTimeout(load, 8000); };
     if (document.readyState === 'complete') later();

@@ -44,8 +44,10 @@ p { margin: 0 0 0.8em; }
 .wrap { width: min(1120px, calc(100% - 32px)); margin-inline: auto; }
 .kicker { letter-spacing: 0.14em; text-transform: uppercase; font-size: 0.78rem; color: var(--gold-300); font-weight: 600; }
 .lead { font-size: 1.12rem; color: var(--silver-200); max-width: 42rem; }
-.skip { position: absolute; left: 8px; top: -40px; background: var(--gold-500); color: var(--black-950); padding: 8px 12px; z-index: 20; }
+.skip { position: absolute; left: 8px; top: -12rem; background: var(--gold-500); color: var(--black-950); padding: 8px 12px; z-index: 40; }
 .skip:focus { top: 8px; }
+/* Jump links stop below the sticky header instead of under it. */
+main, .stat-card { scroll-margin-top: calc(var(--header) + 12px); }
 
 .site-header { position: sticky; top: 0; z-index: 30; background: rgba(10,10,11,0.92); border-bottom: 1px solid var(--graphite-700); }
 .header-row { min-height: var(--header); display: flex; align-items: center; gap: 14px; }
@@ -130,7 +132,7 @@ p { margin: 0 0 0.8em; }
 .stage-picker button[aria-pressed="true"] { background: var(--gold-500); color: var(--black-950); }
 .stage-picker span { display: block; font-size: 0.75rem; }
 
-.tuesday-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; }
+.tuesday-list { list-style: none; margin-block: 0; padding: 0; display: grid; gap: 18px; } /* margin: 0 here pushed the list to the left edge */
 .tuesday-list li { display: grid; gap: 10px; }
 .hour, .tuesday-clock { color: var(--gold-300); font-weight: 600; }
 .day-card { background: var(--black-900); padding: 14px; border: 1px solid var(--graphite-700); }
@@ -165,7 +167,7 @@ form[data-lead] button[type="submit"] { width: 100%; min-height: 52px; }
 form[data-lead] .btn-ghost { color: var(--ink); border-color: var(--gold-800); }
 .form-layout, .contact-grid, .about-grid { display: grid; gap: 24px; }
 .numbers-layout { display: block; }
-.rail { position: sticky; top: 0; z-index: 6; background: var(--black-950); padding: 12px 16px; border-bottom: 1px solid var(--graphite-700); }
+.rail { position: sticky; top: calc(var(--header) + 1px); z-index: 6; background: var(--black-950); padding: 12px 16px; border-bottom: 1px solid var(--graphite-700); }
 .rail-count { letter-spacing: 0.08em; margin: 0; color: var(--gold-300); font-weight: 600; }
 .rail ol { display: none; margin: 8px 0 0; padding-left: 18px; }
 .prose { max-width: 760px; }
@@ -184,6 +186,8 @@ form[data-lead] .btn-ghost { color: var(--ink); border-color: var(--gold-800); }
 .site-footer { background: var(--black-900); padding: 36px 0 24px; }
 .foot-grid { display: grid; gap: 22px; }
 .foot-title { color: var(--gold-300); font-weight: 600; }
+.foot-call { margin: 0; }
+.foot-call a { display: inline-flex; align-items: center; min-height: 48px; }
 .legal { color: var(--silver-400); }
 .icon { flex: none; }
 .tap-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: repeat(3, 1fr); background: var(--black-900); border-top: 1px solid var(--gold-600); }
@@ -191,8 +195,11 @@ form[data-lead] .btn-ghost { color: var(--ink); border-color: var(--gold-800); }
 .tap-bar a:first-child { background: var(--gold-500); color: var(--black-950); font-weight: 600; }
 .tap-bar a:focus-visible { outline: 3px solid var(--ivory); outline-offset: -3px; }
 elevenlabs-convai { bottom: var(--tap) !important; }
+/* goldie-voice.js adds this while a form is under her corner of the screen. */
+elevenlabs-convai.is-aside { visibility: hidden !important; }
+p > a[href^="tel:"]:not(.btn) { white-space: nowrap; }
 .crumbs ol { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; padding: 16px 0 0; margin: 0; color: var(--silver-400); }
-.crumbs a { color: var(--silver-200); }
+.crumbs a { color: var(--silver-200); display: inline-block; padding-block: 12px; margin-block: -12px; } /* a thumb-size tap area, same look */
 .page-intro { padding-top: 18px; }
 .miss { min-height: 60vh; display: grid; align-items: center; }
 
@@ -206,13 +213,15 @@ elevenlabs-convai { bottom: var(--tap) !important; }
   .tuesday-list li { grid-template-columns: 80px 1fr 1fr; align-items: stretch; }
   .foot-grid { grid-template-columns: 1.2fr 1fr 1fr 1.2fr; }
   .form-layout, .contact-grid { grid-template-columns: 1.4fr 0.6fr; align-items: start; }
-  .numbers-layout { display: grid; grid-template-columns: 200px 1fr; gap: 18px; align-items: start; }
-  .rail { position: sticky; top: 88px; background: transparent; border: 0; padding: 0 0 0 16px; }
+  .numbers-layout { display: grid; grid-template-columns: 200px 1fr; gap: 18px; align-items: start; width: min(1120px, calc(100% - 32px)); margin-inline: auto; }
+  .numbers-layout > .wrap { width: 100%; }
+  .rail { position: sticky; top: 88px; background: transparent; border: 0; padding: 0; }
   .rail ol { display: block; }
 }
 @media (min-width: 900px) {
   .js-motion .hero { min-height: 180vh; }
-  .js-motion .hero-stage { position: sticky; top: 0; min-height: 100vh; display: grid; align-items: center; padding: 8px 0 var(--tap); box-sizing: border-box; }
+  /* The pinned scene slides under the sticky header, so its words start below it. */
+  .js-motion .hero-stage { position: sticky; top: 0; min-height: 100vh; display: grid; align-items: center; padding: calc(var(--header) + 1px) 0 var(--tap); box-sizing: border-box; }
   .hero-grid { grid-template-columns: 1.1fr 0.9fr; align-items: center; }
   .header-ig { display: inline-flex; }
   .nav-toggle { display: none; }
@@ -243,11 +252,36 @@ elevenlabs-convai { bottom: var(--tap) !important; }
 .header-call-copy > span { font-size: 0.78rem; font-variant-numeric: tabular-nums; }
 .consult-grid { margin-bottom: 18px; }
 .consult-steps strong { color: inherit; }
-@media (max-width: 360px) {
+@media (max-width: 899px) {
+  /* Larger text or a zoomed page: a name that no longer fits wraps onto a second row that is cut off, so the logo stays
+     and the Call button never covers half a word. */
+  .brand { flex: 0 1 auto; min-width: 46px; }
+  .brand-logo { flex-wrap: wrap; height: 54px; overflow: hidden; }
+}
+/* Logo, name, Call Now and Menu share one row on phones. The Call button covered the end of the name at 320px and
+   touched it on iPhones (seen live 2026-12-31), so the logo and the gaps shrink in three steps. */
+@media (max-width: 420px) {
+  .header-row { gap: 10px; }
+  .brand { min-width: 41px; }
+  .brand-logo { gap: 8px; font-size: 1.08rem; height: 48px; }
+  .brand-logo img { height: 48px; }
+}
+@media (max-width: 380px) {
   .header-row { gap: 8px; }
   .header-phone.header-call-now { padding-inline: 8px; gap: 6px; }
   .call-ico { display: none; }
   .brand-logo { font-size: 1rem; }
+}
+@media (max-width: 345px) {
+  .header-row { gap: 6px; }
+  .brand { min-width: 36px; }
+  .brand-logo { gap: 6px; font-size: 0.92rem; height: 42px; }
+  .brand-logo img { height: 42px; }
+  .nav-toggle { padding: 0 10px; }
+}
+@media (max-width: 299px) {
+  .header-call-copy > span { display: none; }
+  .nav-toggle { padding: 0 8px; }
 }
 
 /* v2: consulting-first sections. Ghost buttons and leads stay readable on ivory. */
@@ -356,7 +390,7 @@ form[data-lead] a, form[data-lead] .text-link { color: var(--gold-800); }
 .js-motion .brain-frame img { transform: scale(calc(0.84 + 0.16 * var(--grow))); opacity: calc(0.45 + 0.55 * var(--grow)); }
 .brain-feeds { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .brain-feeds li { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; padding: 6px 12px; border: 1px solid var(--gold-600); color: var(--gold-300); }
-.js-motion .brain-feeds li { opacity: 0.35; transition: opacity 300ms ease, background 300ms ease, color 300ms ease; }
+.js-motion .brain-feeds li { opacity: 0.6; transition: opacity 300ms ease, background 300ms ease, color 300ms ease; }
 .js-motion .brain-feeds li.is-on { opacity: 1; background: var(--gold-500); color: var(--black-950); }
 .brain-figure figcaption { max-width: 520px; font-size: 0.92rem; color: var(--silver-400); text-align: center; }
 .section-ivory .brain-figure figcaption { color: var(--ink-soft); }
@@ -427,6 +461,15 @@ form[data-lead] a, form[data-lead] .text-link { color: var(--gold-800); }
   .js-motion .hero-grid { opacity: 0; transform: translateY(24px); pointer-events: none; transition: opacity 520ms ease, transform 520ms ease; }
   .js-motion .hero.is-final .hero-grid, .js-motion .hero.is-complete .hero-grid { opacity: 1; transform: none; pointer-events: auto; }
   .js-motion .hero.is-final .hero-media::after { background: linear-gradient(90deg, rgba(12,9,4,0.5) 0%, rgba(12,9,4,0.28) 55%, rgba(12,9,4,0.2) 100%); }
+  /* Motion off (or a data saver): the services sit in a row under the headline and the offer, not on top of them. */
+  html:not(.js-motion) .hero-stage { display: flex; flex-direction: column; }
+  html:not(.js-motion) .hero-services { position: relative; bottom: auto; order: 1; width: min(1120px, calc(100% - 32px)); box-sizing: border-box; padding: 0 0 36px; }
+}
+/* Laptop windows are short: scale the headline and the gem so the last scene fits between the header and the tap bar. */
+@media (min-width: 900px) and (max-height: 939px) {
+  .js-motion .hero h1 { font-size: clamp(2.1rem, 5.6svh, 3.8rem); }
+  .js-motion .hero-grid { padding-block: 16px; }
+  .js-motion .hero .gem-svg { width: clamp(120px, calc((100svh - 540px) * 0.93), 280px); }
 }
 @media (prefers-reduced-motion: reduce) {
   .hero-layer { transform: none !important; }
